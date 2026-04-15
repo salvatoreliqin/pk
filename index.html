@@ -1,0 +1,813 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>抖音主播PK轮转盘</title>
+  <style>
+    :root {
+      --bg: #0f1221;
+      --panel: #171a2e;
+      --panel-2: #202544;
+      --text: #f5f7ff;
+      --muted: #aab1d6;
+      --accent: #7c5cff;
+      --accent-2: #ff5ca8;
+      --line: rgba(255,255,255,0.08);
+      --success: #2ed6a1;
+      --warning: #ffbf47;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      background: radial-gradient(circle at top, #1f2550 0%, var(--bg) 40%, #0a0c17 100%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    .app {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .title {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .badge {
+      padding: 10px 14px;
+      background: rgba(124, 92, 255, 0.16);
+      border: 1px solid rgba(124, 92, 255, 0.35);
+      border-radius: 999px;
+      color: #dfd7ff;
+      font-size: 13px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+    }
+
+    .panel {
+      background: rgba(23, 26, 46, 0.85);
+      border: 1px solid var(--line);
+      border-radius: 20px;
+      padding: 18px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.25);
+    }
+
+    .panel h2 {
+      margin: 0 0 14px;
+      font-size: 18px;
+    }
+
+    .label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid rgba(255,255,255,0.08);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-size: 14px;
+      outline: none;
+      transition: 0.2s ease;
+    }
+
+    textarea {
+      min-height: 140px;
+      resize: vertical;
+      line-height: 1.5;
+    }
+
+    input[type="text"]:focus, textarea:focus, select:focus {
+      border-color: rgba(124, 92, 255, 0.85);
+      box-shadow: 0 0 0 3px rgba(124, 92, 255, 0.16);
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btns {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: 14px;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    button:hover { transform: translateY(-1px); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+
+    .primary {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: white;
+      box-shadow: 0 10px 25px rgba(124, 92, 255, 0.35);
+    }
+
+    .secondary {
+      background: #2b3158;
+      color: var(--text);
+    }
+
+    .ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .wheel-tabs {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+
+    .wheel-tab {
+      padding: 10px 14px;
+      background: #262c4e;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      color: var(--text);
+      font-size: 13px;
+      cursor: pointer;
+    }
+
+    .wheel-tab.active {
+      background: rgba(124, 92, 255, 0.18);
+      border-color: rgba(124, 92, 255, 0.45);
+      color: #eee9ff;
+    }
+
+    .wheel-wrap {
+      display: grid;
+      grid-template-columns: minmax(320px, 560px) 1fr;
+      gap: 22px;
+      align-items: center;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      margin: 0 auto;
+      aspect-ratio: 1 / 1;
+    }
+
+    #wheelCanvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      filter: drop-shadow(0 16px 36px rgba(0,0,0,0.35));
+    }
+
+    .pointer {
+      position: absolute;
+      top: -4px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-left: 18px solid transparent;
+      border-right: 18px solid transparent;
+      border-top: 34px solid #fff;
+      filter: drop-shadow(0 8px 18px rgba(0,0,0,0.35));
+      z-index: 2;
+    }
+
+    .center-badge {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      transform: translate(-50%, -50%);
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #ffffff, #d8dcff 55%, #b3bcff 100%);
+      display: grid;
+      place-items: center;
+      color: #161930;
+      font-weight: 800;
+      font-size: 20px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.28);
+      border: 6px solid rgba(255,255,255,0.55);
+    }
+
+    .result-card {
+      background: linear-gradient(180deg, rgba(124,92,255,0.15), rgba(255,92,168,0.08));
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 22px;
+      padding: 20px;
+    }
+
+    .result-label {
+      font-size: 13px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+
+    .result-name {
+      font-size: 28px;
+      font-weight: 900;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .result-detail {
+      font-size: 16px;
+      color: #eef0ff;
+      min-height: 48px;
+      line-height: 1.5;
+    }
+
+    .mini-info {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    .history {
+      margin-top: 18px;
+      max-height: 240px;
+      overflow: auto;
+      padding-right: 4px;
+    }
+
+    .history-item {
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border-radius: 14px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.06);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    .history-item strong { color: #fff; }
+
+    .switch {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 10px 0 4px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .switch input {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--accent);
+    }
+
+    .footer-tip {
+      margin-top: 12px;
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.6;
+    }
+
+    @media (max-width: 1080px) {
+      .grid { grid-template-columns: 1fr; }
+      .wheel-wrap { grid-template-columns: 1fr; }
+      .canvas-wrap { max-width: 480px; }
+    }
+
+    @media (max-width: 640px) {
+      .app { padding: 16px; }
+      .row { grid-template-columns: 1fr; }
+      .title { font-size: 22px; }
+      .result-name { font-size: 24px; }
+      .center-badge { width: 88px; height: 88px; font-size: 16px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div>
+        <div class="title">抖音主播 PK 轮转盘</div>
+        <div class="subtitle">支持多个主播独立转盘、中文语音播报、历史记录、现场快速切换</div>
+      </div>
+      <div class="badge">直播间可直接使用 · 中文播报</div>
+    </div>
+
+    <div class="grid">
+      <div class="panel">
+        <h2>转盘设置</h2>
+
+        <label class="label" for="wheelName">当前主播 / 转盘名称</label>
+        <input id="wheelName" type="text" placeholder="例如：A主播 / 守擂盘" />
+
+        <div style="height: 14px"></div>
+
+        <label class="label" for="itemsInput">转盘内容（每行一个）</label>
+        <textarea id="itemsInput" placeholder="例如：
+唱歌30秒
+做10个深蹲
+给对方点关注
+模仿一个表情
+比心10秒
+感谢榜一"></textarea>
+
+        <div style="height: 14px"></div>
+
+        <div class="row">
+          <div>
+            <label class="label" for="voiceSelect">语音</label>
+            <select id="voiceSelect"></select>
+          </div>
+          <div>
+            <label class="label" for="speakRate">播报语速</label>
+            <select id="speakRate">
+              <option value="0.9">偏慢</option>
+              <option value="1" selected>正常</option>
+              <option value="1.1">稍快</option>
+              <option value="1.2">直播快节奏</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="switch"><input type="checkbox" id="announceToggle" checked /> 开启中文语音播报</label>
+        <label class="switch"><input type="checkbox" id="autoRepeatToggle" /> 结果重复播报一次</label>
+
+        <div style="height: 14px"></div>
+
+        <div class="btns">
+          <button class="primary" id="saveWheelBtn">保存当前转盘</button>
+          <button class="secondary" id="newWheelBtn">新建转盘</button>
+          <button class="ghost" id="deleteWheelBtn">删除当前转盘</button>
+        </div>
+
+        <div class="footer-tip">
+          使用说明：<br>
+          1. 每个主播可以建一个自己的转盘。<br>
+          2. 每行写一个惩罚 / 任务 / PK玩法。<br>
+          3. 点击右侧“开始转动”即可随机抽取并自动中文播报。<br>
+          4. 数据会自动保存在当前浏览器。
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="wheel-tabs" id="wheelTabs"></div>
+
+        <div class="wheel-wrap">
+          <div class="canvas-wrap">
+            <div class="pointer"></div>
+            <canvas id="wheelCanvas" width="900" height="900"></canvas>
+            <div class="center-badge">PK<br>转盘</div>
+          </div>
+
+          <div>
+            <div class="result-card">
+              <div class="result-label">当前结果</div>
+              <div class="result-name" id="resultName">等待开始</div>
+              <div class="result-detail" id="resultDetail">点击“开始转动”后，这里会显示抽中的内容。</div>
+
+              <div style="height: 16px"></div>
+              <div class="btns">
+                <button class="primary" id="spinBtn">开始转动</button>
+                <button class="secondary" id="speakAgainBtn">再播报一次</button>
+                <button class="ghost" id="clearHistoryBtn">清空历史</button>
+              </div>
+
+              <div class="mini-info" id="currentWheelInfo">当前转盘：未选择</div>
+            </div>
+
+            <div class="history" id="historyList"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'douyin_pk_wheels_v1';
+    const HISTORY_KEY = 'douyin_pk_history_v1';
+    const DEFAULT_WHEELS = [
+      {
+        id: crypto.randomUUID(),
+        name: 'A主播转盘',
+        items: ['唱歌30秒', '做10个深蹲', '比心10秒', '模仿一个表情', '感谢榜一', '喊麦15秒']
+      },
+      {
+        id: crypto.randomUUID(),
+        name: 'B主播转盘',
+        items: ['俯卧撑5个', '用方言说土味情话', '给粉丝飞吻', '学猫叫10秒', '倒数感谢礼物', '做搞笑表情包']
+      }
+    ];
+
+    let wheels = loadWheels();
+    let historyRecords = loadHistory();
+    let currentWheelId = wheels[0]?.id || null;
+    let rotation = 0;
+    let spinning = false;
+    let lastResultText = '';
+    let voices = [];
+
+    const wheelNameInput = document.getElementById('wheelName');
+    const itemsInput = document.getElementById('itemsInput');
+    const voiceSelect = document.getElementById('voiceSelect');
+    const speakRate = document.getElementById('speakRate');
+    const announceToggle = document.getElementById('announceToggle');
+    const autoRepeatToggle = document.getElementById('autoRepeatToggle');
+    const saveWheelBtn = document.getElementById('saveWheelBtn');
+    const newWheelBtn = document.getElementById('newWheelBtn');
+    const deleteWheelBtn = document.getElementById('deleteWheelBtn');
+    const wheelTabs = document.getElementById('wheelTabs');
+    const wheelCanvas = document.getElementById('wheelCanvas');
+    const resultName = document.getElementById('resultName');
+    const resultDetail = document.getElementById('resultDetail');
+    const currentWheelInfo = document.getElementById('currentWheelInfo');
+    const historyList = document.getElementById('historyList');
+    const spinBtn = document.getElementById('spinBtn');
+    const speakAgainBtn = document.getElementById('speakAgainBtn');
+    const clearHistoryBtn = document.getElementById('clearHistoryBtn');
+    const ctx = wheelCanvas.getContext('2d');
+
+    function loadWheels() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return DEFAULT_WHEELS;
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed) || parsed.length === 0) return DEFAULT_WHEELS;
+        return parsed.map(w => ({ ...w, items: Array.isArray(w.items) ? w.items : [] }));
+      } catch {
+        return DEFAULT_WHEELS;
+      }
+    }
+
+    function saveWheels() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(wheels));
+    }
+
+    function loadHistory() {
+      try {
+        const raw = localStorage.getItem(HISTORY_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveHistory() {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(historyRecords));
+    }
+
+    function getCurrentWheel() {
+      return wheels.find(w => w.id === currentWheelId) || wheels[0] || null;
+    }
+
+    function drawWheel() {
+      const wheel = getCurrentWheel();
+      const items = wheel?.items?.filter(Boolean) || [];
+      const size = wheelCanvas.width;
+      const center = size / 2;
+      const radius = size / 2 - 18;
+
+      ctx.clearRect(0, 0, size, size);
+
+      ctx.save();
+      ctx.translate(center, center);
+      ctx.rotate(rotation);
+
+      if (items.length === 0) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fillStyle = '#2a2f52';
+        ctx.fill();
+        ctx.restore();
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 36px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('请先填写转盘内容', center, center + 12);
+        return;
+      }
+
+      const angle = (Math.PI * 2) / items.length;
+      const palette = ['#7C5CFF', '#FF5CA8', '#20C5FF', '#FF9E3D', '#2ED6A1', '#F45B69', '#8BCE50', '#FFC857', '#5C7CFA', '#C77DFF'];
+
+      items.forEach((item, i) => {
+        const start = i * angle;
+        const end = start + angle;
+
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, radius, start, end);
+        ctx.closePath();
+        ctx.fillStyle = palette[i % palette.length];
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        ctx.save();
+        ctx.rotate(start + angle / 2);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 30px sans-serif';
+        wrapText(ctx, item, radius - 44, 0, 180, 34);
+        ctx.restore();
+      });
+
+      ctx.beginPath();
+      ctx.arc(0, 0, radius, 0, Math.PI * 2);
+      ctx.lineWidth = 12;
+      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight) {
+      const chars = Array.from(text);
+      let line = '';
+      let lines = [];
+      for (let i = 0; i < chars.length; i++) {
+        const testLine = line + chars[i];
+        const metrics = context.measureText(testLine);
+        if (metrics.width > maxWidth && line !== '') {
+          lines.push(line);
+          line = chars[i];
+        } else {
+          line = testLine;
+        }
+      }
+      if (line) lines.push(line);
+
+      const startY = y - ((lines.length - 1) * lineHeight) / 2;
+      lines.slice(0, 3).forEach((ln, idx) => {
+        context.fillText(ln, x, startY + idx * lineHeight);
+      });
+    }
+
+    function renderTabs() {
+      wheelTabs.innerHTML = '';
+      wheels.forEach(wheel => {
+        const btn = document.createElement('button');
+        btn.className = 'wheel-tab' + (wheel.id === currentWheelId ? ' active' : '');
+        btn.textContent = wheel.name;
+        btn.onclick = () => {
+          currentWheelId = wheel.id;
+          fillEditor();
+          renderTabs();
+          drawWheel();
+          updateInfo();
+        };
+        wheelTabs.appendChild(btn);
+      });
+    }
+
+    function fillEditor() {
+      const wheel = getCurrentWheel();
+      if (!wheel) return;
+      wheelNameInput.value = wheel.name;
+      itemsInput.value = wheel.items.join('\n');
+    }
+
+    function updateInfo() {
+      const wheel = getCurrentWheel();
+      const count = wheel?.items?.filter(Boolean).length || 0;
+      currentWheelInfo.textContent = `当前转盘：${wheel ? wheel.name : '未选择'}｜内容数量：${count}`;
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (historyRecords.length === 0) {
+        historyList.innerHTML = '<div class="history-item">暂无记录，先转一次试试。</div>';
+        return;
+      }
+      historyRecords.slice().reverse().forEach(record => {
+        const div = document.createElement('div');
+        div.className = 'history-item';
+        div.innerHTML = `<strong>${record.wheelName}</strong><br>${record.result}<br><span style="color:#aab1d6;font-size:12px;">${record.time}</span>`;
+        historyList.appendChild(div);
+      });
+    }
+
+    function saveCurrentWheel() {
+      const wheel = getCurrentWheel();
+      if (!wheel) return;
+      const name = wheelNameInput.value.trim() || '未命名转盘';
+      const items = itemsInput.value
+        .split('\n')
+        .map(v => v.trim())
+        .filter(Boolean);
+
+      wheel.name = name;
+      wheel.items = items;
+      saveWheels();
+      renderTabs();
+      drawWheel();
+      updateInfo();
+    }
+
+    function createNewWheel() {
+      const id = crypto.randomUUID();
+      wheels.push({
+        id,
+        name: `新转盘${wheels.length + 1}`,
+        items: ['唱歌30秒', '比心10秒', '说一句拉票词']
+      });
+      currentWheelId = id;
+      saveWheels();
+      fillEditor();
+      renderTabs();
+      drawWheel();
+      updateInfo();
+    }
+
+    function deleteCurrentWheel() {
+      if (wheels.length <= 1) {
+        alert('至少保留一个转盘。');
+        return;
+      }
+      wheels = wheels.filter(w => w.id !== currentWheelId);
+      currentWheelId = wheels[0].id;
+      saveWheels();
+      fillEditor();
+      renderTabs();
+      drawWheel();
+      updateInfo();
+    }
+
+    function speak(text) {
+      if (!announceToggle.checked || !text) return;
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      synth.cancel();
+
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'zh-CN';
+      utter.rate = Number(speakRate.value || 1);
+      utter.pitch = 1;
+      utter.volume = 1;
+
+      const selectedVoice = voices.find(v => v.name === voiceSelect.value);
+      if (selectedVoice) utter.voice = selectedVoice;
+
+      synth.speak(utter);
+
+      if (autoRepeatToggle.checked) {
+        utter.onend = () => {
+          const second = new SpeechSynthesisUtterance(text);
+          second.lang = 'zh-CN';
+          second.rate = Number(speakRate.value || 1);
+          second.pitch = 1;
+          second.volume = 1;
+          if (selectedVoice) second.voice = selectedVoice;
+          synth.speak(second);
+        };
+      }
+    }
+
+    function loadVoices() {
+      voices = window.speechSynthesis ? window.speechSynthesis.getVoices() : [];
+      const zhVoices = voices.filter(v => /zh|Chinese|中文/i.test(`${v.lang} ${v.name}`));
+      const list = zhVoices.length ? zhVoices : voices;
+      const old = voiceSelect.value;
+      voiceSelect.innerHTML = '';
+      list.forEach((voice, idx) => {
+        const option = document.createElement('option');
+        option.value = voice.name;
+        option.textContent = `${voice.name}（${voice.lang}）`;
+        if ((old && voice.name === old) || (!old && idx === 0)) option.selected = true;
+        voiceSelect.appendChild(option);
+      });
+    }
+
+    function addHistory(wheelName, result) {
+      const now = new Date();
+      historyRecords.push({
+        wheelName,
+        result,
+        time: now.toLocaleString('zh-CN', { hour12: false })
+      });
+      historyRecords = historyRecords.slice(-30);
+      saveHistory();
+      renderHistory();
+    }
+
+    function spinWheel() {
+      const wheel = getCurrentWheel();
+      if (!wheel) return;
+      const items = wheel.items.filter(Boolean);
+      if (items.length < 2) {
+        alert('请至少填写 2 个转盘内容。');
+        return;
+      }
+      if (spinning) return;
+      spinning = true;
+      spinBtn.disabled = true;
+
+      const selectedIndex = Math.floor(Math.random() * items.length);
+      const seg = (Math.PI * 2) / items.length;
+      const centerAngle = selectedIndex * seg + seg / 2;
+      const targetTop = Math.PI * 1.5;
+      const extraRounds = (5 + Math.random() * 2) * Math.PI * 2;
+      const finalRotation = rotation + extraRounds + (targetTop - centerAngle - rotation % (Math.PI * 2));
+
+      const duration = 4200;
+      const start = performance.now();
+      const startRotation = rotation;
+
+      function animate(now) {
+        const p = Math.min((now - start) / duration, 1);
+        const eased = 1 - Math.pow(1 - p, 4);
+        rotation = startRotation + (finalRotation - startRotation) * eased;
+        drawWheel();
+        if (p < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          spinning = false;
+          spinBtn.disabled = false;
+          rotation = finalRotation % (Math.PI * 2);
+          const result = items[selectedIndex];
+          lastResultText = `${wheel.name}，抽中的内容是：${result}`;
+          resultName.textContent = result;
+          resultDetail.textContent = `主播 ${wheel.name} 本轮需要执行：${result}`;
+          addHistory(wheel.name, result);
+          speak(lastResultText);
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    saveWheelBtn.addEventListener('click', saveCurrentWheel);
+    newWheelBtn.addEventListener('click', createNewWheel);
+    deleteWheelBtn.addEventListener('click', deleteCurrentWheel);
+    spinBtn.addEventListener('click', () => {
+      saveCurrentWheel();
+      spinWheel();
+    });
+    speakAgainBtn.addEventListener('click', () => speak(lastResultText || '还没有抽中结果，请先开始转动。'));
+    clearHistoryBtn.addEventListener('click', () => {
+      historyRecords = [];
+      saveHistory();
+      renderHistory();
+    });
+
+    itemsInput.addEventListener('input', () => {
+      saveCurrentWheel();
+    });
+    wheelNameInput.addEventListener('input', () => {
+      saveCurrentWheel();
+    });
+
+    if (window.speechSynthesis) {
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+    }
+
+    fillEditor();
+    renderTabs();
+    drawWheel();
+    updateInfo();
+    renderHistory();
+  </script>
+</body>
+</html>
